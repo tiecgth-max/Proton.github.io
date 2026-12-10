@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EasyDonate .webm Effect Link Generator & API Reader</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-dark: #0b1120;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #f59e0b;
+      --accent-hover: #d97706;
+      --success: #10b981;
+      --danger: #ef4444;
+      --info: #38bdf8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 440px 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 920px) {
+      .container { grid-template-columns: 1fr; }
+    }
+    .header {
+      grid-column: 1 / -1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .header h1 {
+      font-size: 20px;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .scope-badge {
+      font-size: 12px;
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-family: monospace;
+    }
+    .col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #fbbf24;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    label {
+      font-size: 12px;
+      color: var(--muted);
+      display: block;
+      margin-bottom: 4px;
+    }
+    input[type="text"], input[type="password"], input[type="number"], select {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: var(--panel-dark);
+      color: var(--text);
+      font-size: 13px;
+    }
+    input.mono {
+      font-family: monospace;
+      color: var(--info);
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .upload-zone {
+      border: 2px dashed var(--accent);
+      border-radius: 10px;
+      padding: 18px;
+      text-align: center;
+      cursor: pointer;
+      background: rgba(245, 158, 11, 0.08);
+      transition: 0.2s;
+      font-size: 13px;
+    }
+    .upload-zone:hover {
+      background: rgba(245, 158, 11, 0.16);
+    }
+    .link-group {
+      display: flex;
+      gap: 8px;
+    }
+    .btn-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    button {
+      padding: 9px 14px;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .btn-amber { background: var(--accent); color: #000; }
+    .btn-amber:hover { background: var(--accent-hover); }
+    .btn-green { background: var(--success); color: #000; }
+    .btn-blue { background: #3b82f6; color: #fff; }
+    .btn-red { background: var(--danger); color: #fff; }
+    .btn-slate { background: #334155; color: #fff; }
+    .btn-slate:hover { background: #475569; }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--panel-dark);
+      border: 1px solid var(--border);
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #64748b;
+    }
+    .dot.live { background: var(--success); box-shadow: 0 0 8px var(--success); }
+    .dot.err { background: var(--danger); }
+
+    .stage {
+      height: 360px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      position: relative;
+      background-color: #111827;
+      background-image:
+        linear-gradient(45deg, #1f2937 25%, transparent 25%),
+        linear-gradient(-45deg, #1f2937 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #1f2937 75%),
+        linear-gradient(-45deg, transparent 75%, #1f2937 75%);
+      background-size: 24px 24px;
+      background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+    }
+    .stage video {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .stage-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(0, 0, 0, 0.7);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      color: var(--muted);
+      z-index: 10;
+    }
+    .toast-banner {
+      position: absolute;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.92);
+      border: 2px solid var(--accent);
+      color: #fbbf24;
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 14px;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      pointer-events: none;
+      white-space: nowrap;
+      z-index: 15;
+    }
+    .toast-banner.show { opacity: 1; }
+
+    .log-box {
+      height: 190px;
+      overflow-y: auto;
+      background: var(--panel-dark);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-family: monospace;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .log-line { color: #cbd5e1; word-break: break-word; }
+    .log-line.ok { color: #34d399; }
+    .log-line.err { color: #f87171; }
+    .hint { font-size: 11px; color: var(--muted); line-height: 1.45; }
+  </style>
+</head>
+<body>
+  <div class="container" id="appRoot">
+    <div class="header">
+      <h1>🎬 ระบบสร้างลิงก์เอฟเฟกต์ .webm + อ่านโดเนต EasyDonate</h1>
+      <span class="scope-badge">GET https://api.easydonate.app/api/v1/donations (Scope: read:donations)</span>
+    </div>
+
+    <!-- คอลัมน์ซ้าย: อัปโหลดไฟล์ & ตั้งค่า API -->
+    <div class="col">
+      <div class="card">
+        <div class="card-title">1. อัปโหลดไฟล์เอฟเฟกต์ (.webm)</div>
+        <label class="upload-zone">
+          📤 คลิกเลือกไฟล์ .webm จากเครื่องเพื่อสร้างลิงก์แยก
+          <input type="file" id="webmFile" accept="video/webm" hidden />
+        </label>
+        <div id="fileInfo" class="hint">ยังไม่ได้อัปโหลดไฟล์ .webm</div>
+
+        <div class="row-2">
+          <div>
+            <label>การแสดงผลวิดีโอ</label>
+            <select id="fitSelect">
+              <option value="contain">พอดีจอไม่ตัดขอบ (Contain)</option>
+              <option value="cover">เต็มจอ (Cover)</option>
+            </select>
+          </div>
+          <div>
+            <label>ความดังเสียง (<span id="volLabel">80</span>%)</label>
+            <input type="range" id="volRange" min="0" max="100" value="80" />
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">2. ตั้งค่า EasyDonate API</div>
+        <div>
+          <label>Bearer API Key (เลือกเฉพาะ Scope: read:donations)</label>
+          <input type="password" id="apiKeyInput" placeholder="วาง API Key ของคุณที่นี่..." />
+        </div>
+        <div class="row-2">
+          <div>
+            <label>ยอดขั้นต่ำที่ให้เล่นเอฟเฟกต์ (บาท)</label>
+            <input type="number" id="minAmountInput" value="1" min="0" />
+          </div>
+          <div>
+            <label>รอบเช็ก API ทุกๆ (วินาที)</label>
+            <input type="number" id="intervalInput" value="4" min="2" max="60" />
+          </div>
+        </div>
+        <div class="btn-group">
+          <button class="btn-blue" id="btnStartStop">▶ เริ่มอ่าน API</button>
+          <button class="btn-slate" id="btnCheckNow">เช็กทันที</button>
+          <button class="btn-amber" id="btnSimulate">จำลองโดเนตใหม่</button>
+        </div>
+        <div>
+          <span class="status-pill">
+            <span class="dot" id="connDot"></span>
+            <span id="connText">ยังไม่เริ่มเชื่อมต่อ</span>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- คอลัมน์ขวา: ลิงก์แยกที่สร้างได้ + พรีวิว + Log -->
+    <div class="col">
+      <div class="card">
+        <div class="card-title">🔗 ลิงก์เอฟเฟกต์แยกที่เว็บสร้างให้ (มีเฉพาะตัวเอฟเฟกต์ .webm)</div>
+        <div class="link-group">
+          <input type="text" id="fxLinkInput" class="mono" readonly placeholder="อัปโหลดไฟล์ .webm ด้านซ้ายเพื่อสร้างลิงก์..." />
+          <button class="btn-green" id="btnCopyLink">คัดลอกลิงก์</button>
+          <button class="btn-slate" id="btnOpenLink">เปิดลิงก์</button>
+        </div>
+        <p class="hint">
+          * ลิงก์นี้จะเปิดหน้า <code>?fx=...</code> ที่มีเฉพาะตัววิดีโอเอฟเฟกต์โปร่งใส สำหรับนำไปใส่ในหน้า Overlay ของคุณหรือใน OBS Browser Source
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">พรีวิวเอฟเฟกต์ & การตอบสนองเมื่อมีโดเนต</div>
+        <div class="stage">
+          <div class="stage-badge">พื้นหลังโปร่งใส (Alpha Channel)</div>
+          <div class="toast-banner" id="toastBanner"></div>
+          <video id="previewVideo" playsinline></video>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">บันทึกการทำงาน API (Logs)</div>
+        <div class="log-box" id="logBox">
+          <div class="log-line">พร้อมทำงาน — ใส่ API Key (read:donations) แล้วกด "เริ่มอ่าน API"</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ENDPOINT_URL = "https://api.easydonate.app/api/v1/donations";
+    const DB_NAME = "EasyDonateWebmDB";
+    const STORE_NAME = "effects";
+
+    function openEffectDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          req.result.createObjectStore(STORE_NAME, { keyPath: "id" });
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveEffectBlob(file) {
+      const db = await openEffectDB();
+      const id = "fx_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        tx.objectStore(STORE_NAME).put({ id, name: file.name, blob: file });
+        tx.oncomplete = () => resolve(id);
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function getEffectBlob(id) {
+      const db = await openEffectDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readonly");
+        const req = tx.objectStore(STORE_NAME).get(id);
+        req.onsuccess = () => resolve(req.result ? req.result.blob : null);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    // ตรวจสอบว่าเป็นโหมดลิงก์เอฟเฟกต์แยก (?fx=...) หรือไม่
+    const query = new URLSearchParams(window.location.search);
+    const fxId = query.get("fx");
+
+    if (fxId) {
+      // โหมดแสดงเฉพาะเอฟเฟกต์ .webm (พื้นหลังโปร่งใส 100%)
+      const fit = query.get("fit") || "contain";
+      const vol = Math.min(1, Math.max(0, Number(query.get("vol") || 80) / 100));
+
+      document.body.style.padding = "0";
+      document.body.style.background = "transparent";
+      document.body.style.overflow = "hidden";
+      document.getElementById("appRoot").outerHTML = `
+        <video id="soloFxVideo" autoplay loop playsinline style="width:100vw;height:100vh;object-fit:${fit};display:block;"></video>
+      `;
+
+      getEffectBlob(fxId).then((blob) => {
+        if (!blob) return;
+        const vid = document.getElementById("soloFxVideo");
+        vid.src = URL.createObjectURL(blob);
+        vid.volume = vol;
+        vid.play().catch(() => {
+          vid.muted = true;
+          vid.play().catch(() => {});
+        });
+      });
+
+      // รองรับคำสั่งเล่นซ้ำจากหน้าต่างแม่หรือ BroadcastChannel เมื่อมีโดเนตเข้า
+      const bc = new BroadcastChannel("easydonate_fx_channel");
+      bc.onmessage = (ev) => {
+        if (ev.data && ev.data.type === "TRIGGER_FX") {
+          const vid = document.getElementById("soloFxVideo");
+          if (vid) {
+            vid.loop = false;
+            vid.currentTime = 0;
+            vid.play().catch(() => {});
+          }
+        }
+      };
+    } else {
+      // โหมดหน้าเว็บหลัก: สร้างลิงก์เอฟเฟกต์ + อ่าน API โดเนต
+      const fxChannel = new BroadcastChannel("easydonate_fx_channel");
+      const previewVideo = document.getElementById("previewVideo");
+      const toastBanner = document.getElementById("toastBanner");
+      const fxLinkInput = document.getElementById("fxLinkInput");
+      const logBox = document.getElementById("logBox");
+      const connDot = document.getElementById("connDot");
+      const connText = document.getElementById("connText");
+      const btnStartStop = document.getElementById("btnStartStop");
+
+      let currentFxId = "";
+      let currentBlobUrl = "";
+
+      function log(msg, type = "") {
+        const t = new Date().toLocaleTimeString("th-TH");
+        const line = document.createElement("div");
+        line.className = `log-line ${type}`;
+        line.textContent = `[${t}] ${msg}`;
+        logBox.prepend(line);
+      }
+
+      function setStatus(state, text) {
+        connDot.className = `dot ${state}`;
+        connText.textContent = text;
+      }
+
+      function buildGeneratedLink() {
+        if (!currentFxId) return;
+        const base = window.location.href.split("?")[0];
+        const fit = document.getElementById("fitSelect").value;
+        const vol = document.getElementById("volRange").value;
+        fxLinkInput.value = `${base}?fx=${currentFxId}&fit=${fit}&vol=${vol}`;
+        previewVideo.style.objectFit = fit;
+        previewVideo.volume = Number(vol) / 100;
+      }
+
+      function triggerDonationEffect(name, amount, message) {
+        toastBanner.textContent = `${name} โดเนต ${amount} บาท${message ? " : " + message : ""}`;
+        toastBanner.classList.add("show");
+
+        // ส่งสัญญาณไปให้แท็บ/หน้าต่างที่เปิดลิงก์เอฟเฟกต์แยกเล่นทันที
+        fxChannel.postMessage({ type: "TRIGGER_FX", name, amount, message });
+
+        if (previewVideo.src) {
+          previewVideo.loop = false;
+          previewVideo.currentTime = 0;
+          previewVideo.play().catch(() => {
+            previewVideo.muted = true;
+            previewVideo.play().catch(() => {});
+          });
+        }
+
+        setTimeout(() => {
+          toastBanner.classList.remove("show");
+        }, 4500);
+      }
+
+      // อัปโหลดไฟล์ .webm
+      document.getElementById("webmFile").addEventListener("change", async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        currentFxId = await saveEffectBlob(file);
+        if (currentBlobUrl) URL.revokeObjectURL(currentBlobUrl);
+        currentBlobUrl = URL.createObjectURL(file);
+
+        previewVideo.src = currentBlobUrl;
+        previewVideo.loop = true;
+        previewVideo.play().catch(() => {});
+
+        document.getElementById("fileInfo").textContent = `✅ ไฟล์ที่เลือก: ${file.name}`;
+        buildGeneratedLink();
+        log(`สร้างลิงก์เอฟเฟกต์แยกสำเร็จสำหรับไฟล์ "${file.name}"`, "ok");
+      });
+
+      document.getElementById("fitSelect").addEventListener("change", buildGeneratedLink);
+      document.getElementById("volRange").addEventListener("input", (e) => {
+        document.getElementById("volLabel").textContent = e.target.value;
+        buildGeneratedLink();
+      });
+
+      document.getElementById("btnCopyLink").addEventListener("click", () => {
+        if (!fxLinkInput.value) return;
+        navigator.clipboard.writeText(fxLinkInput.value);
+        log("คัดลอกลิงก์เอฟเฟกต์แยกไปยังคลิปบอร์ดแล้ว");
+      });
+
+      document.getElementById("btnOpenLink").addEventListener("click", () => {
+        if (!fxLinkInput.value) return;
+        window.open(fxLinkInput.value, "_blank");
+      });
+
+      // ================= ระบบอ่าน API โดเนต EasyDonate =================
+      const seenIds = new Set();
+      let isInitialSync = true;
+      let timerId = null;
+
+      async function pollEasyDonate() {
+        const apiKey = document.getElementById("apiKeyInput").value.trim();
+        const minAmount = Number(document.getElementById("minAmountInput").value || 0);
+
+        if (!apiKey) {
+          setStatus("err", "กรุณากรอก API Key");
+          log("ยังไม่ได้ใส่ API Key (read:donations)", "err");
+          return;
+        }
+
+        try {
+          const response = await fetch(ENDPOINT_URL, {
+            method: "GET",
+            headers: {
+              "Authorization": `Bearer ${apiKey}`,
+              "Accept": "application/json"
+            }
+          });
+
+          if (!response.ok) {
+            setStatus("err", `HTTP ${response.status}`);
+            log(`API ตอบกลับผิดพลาด HTTP ${response.status} — ตรวจสอบ API Key และสิทธิ์ read:donations`, "err");
+            return;
+          }
+
+          const payload = await response.json();
+          const donations = Array.isArray(payload.data)
+            ? payload.data
+            : (payload.data?.donations || payload.data?.items || []);
+
+          setStatus("live", "กำลังอ่านโดเนต (ออนไลน์)");
+
+          if (isInitialSync) {
+            donations.forEach((d) => {
+              const id = d.id || d._id || `${d.created_at}_${d.amount}`;
+              seenIds.add(id);
+            });
+            isInitialSync = false;
+            log(`ซิงก์ข้อมูลเดิมเรียบร้อย (${donations.length} รายการ) — รอรับยอดโดเนตใหม่...`, "ok");
+            return;
+          }
+
+          // ตรวจจับรายการโดเนตใหม่ (ไล่จากเก่าไปใหม่)
+          const chronological = [...donations].reverse();
+          for (const d of chronological) {
+            const id = d.id || d._id || `${d.created_at}_${d.amount}`;
+            if (!seenIds.has(id)) {
+              seenIds.add(id);
+              const amount = Number(d.amount || 0);
+              const donorName = d.donor_name || d.name || d.username || "ผู้ไม่ประสงค์ออกนาม";
+              const message = d.message || d.comment || "";
+
+              if (amount >= minAmount) {
+                log(`🎉 โดเนตใหม่: ${donorName} จำนวน ${amount} บาท ${message ? "(" + message + ")" : ""}`, "ok");
+                triggerDonationEffect(donorName, amount, message);
+              } else {
+                log(`ข้ามรายการ ${donorName} (${amount} บาท) เนื่องจากน้อยกว่าขั้นต่ำ ${minAmount} บาท`);
+              }
+            }
+          }
+        } catch (err) {
+          setStatus("err", "เชื่อมต่อ API ไม่สำเร็จ");
+          log(`Fetch Error: ${err.message}`, "err");
+        }
+      }
+
+      function startReader() {
+        stopReader();
+        const sec = Math.max(2, Number(document.getElementById("intervalInput").value || 4));
+        isInitialSync = true;
+        pollEasyDonate();
+        timerId = setInterval(pollEasyDonate, sec * 1000);
+        btnStartStop.textContent = "⏹ หยุดอ่าน API";
+        btnStartStop.className = "btn-red";
+        log(`เริ่มดึงรายการโดเนตจาก ${ENDPOINT_URL} ทุกๆ ${sec} วินาที`);
+      }
+
+      function stopReader() {
+        if (timerId) {
+          clearInterval(timerId);
+          timerId = null;
+        }
+        btnStartStop.textContent = "▶ เริ่มอ่าน API";
+        btnStartStop.className = "btn-blue";
+        setStatus("", "หยุดทำงาน");
+      }
+
+      btnStartStop.addEventListener("click", () => {
+        if (timerId) {
+          stopReader();
+          log("หยุดการอ่าน API แล้ว");
+        } else {
+          startReader();
+        }
+      });
+
+      document.getElementById("btnCheckNow").addEventListener("click", () => {
+        pollEasyDonate();
+      });
+
+      document.getElementById("btnSimulate").addEventListener("click", () => {
+        const names = ["สายเปย์ตัวจริง", "FC นัวปลาร้า", "ผู้ใจดีสายซัพ"];
+        const name = names[Math.floor(Math.random() * names.length)];
+        const amount = [20, 50, 100][Math.floor(Math.random() * 3)];
+        log(`[จำลองโดเนต] ${name} จำนวน ${amount} บาท`, "ok");
+        triggerDonationEffect(name, amount, "สาดความนัว!");
+      });
+    }
+  </script>
+</body>
+</html>
+```
+
+I have generated the complete single-file system in `index.html` combining the `.webm` effect link generator and the EasyDonate API reader (`https://api.easydonate.app/api/v1/donations`).
+
+### วิธีใช้งาน
+1. **สร้าง API Key:** เข้า EasyDonate -> สร้าง API Key โดยเลือกเฉพาะ Scope **`read:donations`** แล้วนำมาวางในช่อง **Bearer API Key**
+2. **อัปโหลดไฟล์ `.webm`:** กดเลือกไฟล์วิดีโอ `.webm` โปร่งใส ระบบจะเก็บลงเบราว์เซอร์และสร้างลิงก์แยก (`...?fx=...`) ให้ด้านขวาบน
+3. **เริ่มอ่านโดเนต:** กดปุ่ม **▶ เริ่มอ่าน API** ระบบจะดึงข้อมูลจาก `https://api.easydonate.app/api/v1/donations` ตามรอบเวลาที่ตั้งไว้ เมื่อมีโดเนตใหม่เข้ามาจะเล่นเอฟเฟกต์และส่งสัญญาณไปยังลิงก์แยกทันทีครับ

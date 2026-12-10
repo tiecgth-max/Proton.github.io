@@ -1,0 +1,6 @@
+{
+  "name": "EasyDonate WebM Widget Studio",
+  "description": "ระบบสร้างลิงก์เอฟเฟกต์ .webm โปร่งใสสำหรับ OBS พร้อมเชื่อมต่อ API อ่านโดเนต EasyDonate แบบเรียลไทม์",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
